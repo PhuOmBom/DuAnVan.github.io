@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Presenter Pro</title>
+    <meta name="description" content="Ứng dụng thuyết trình video chuyên nghiệp với keybind tùy chỉnh">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Main Video Area -->
+    <div id="video-stage">
+        <video id="main-video" autoplay></video>
+        <div id="video-placeholder">
+            <h2>Video Presenter Pro</h2>
+            <p>Thêm video ở panel bên phải để bắt đầu</p>
+        </div>
+        <!-- VFX Overlay -->
+        <div id="vfx-container"></div>
+    </div>
+
+    <!-- Toggle Sidebar (hidden, use keybind) -->
+    <button id="toggle-sidebar" title="Mở/Đóng Panel" style="display:none;">
+        <span class="material-icons-round">tune</span>
+    </button>
+
+    <!-- Sidebar -->
+    <aside id="sidebar">
+        <div class="sidebar-header">
+            <h1><span class="material-icons-round">slideshow</span> Presenter</h1>
+        </div>
+
+        <div class="sidebar-scroll">
+            <!-- VIDEO SECTION -->
+            <section class="panel-section">
+                <div class="section-title">
+                    <span class="material-icons-round">videocam</span> Video
+                    <span class="badge" id="video-count">0</span>
+                </div>
+                <label class="file-drop" id="video-drop">
+                    <input type="file" id="video-input" accept="video/*" multiple hidden>
+                    <span class="material-icons-round">upload_file</span>
+                    <span>Kéo thả hoặc chọn video</span>
+                </label>
+                <ul id="video-list" class="media-list"></ul>
+                <div class="keybind-row">
+                    <span>Video trước</span>
+                    <button class="keybind-btn" data-action="videoPrev">
+                        <span class="key-label">←</span>
+                    </button>
+                </div>
+                <div class="keybind-row">
+                    <span>Video sau</span>
+                    <button class="keybind-btn" data-action="videoNext">
+                        <span class="key-label">→</span>
+                    </button>
+                </div>
+                <div class="keybind-row">
+                    <span>Âm lượng video</span>
+                    <input type="range" id="video-volume" min="0" max="1" step="0.05" value="1" class="volume-slider">
+                </div>
+            </section>
+
+            <!-- BGM SECTION -->
+            <section class="panel-section">
+                <div class="section-title">
+                    <span class="material-icons-round">music_note</span> Nhạc nền
+                    <span class="badge" id="bgm-count">0</span>
+                </div>
+                <label class="file-drop" id="bgm-drop">
+                    <input type="file" id="bgm-input" accept="audio/*" multiple hidden>
+                    <span class="material-icons-round">library_music</span>
+                    <span>Kéo thả hoặc chọn nhạc nền</span>
+                </label>
+                <ul id="bgm-list" class="media-list"></ul>
+                <div class="keybind-row">
+                    <span>Âm lượng nhạc nền</span>
+                    <input type="range" id="bgm-volume" min="0" max="1" step="0.05" value="0.5" class="volume-slider">
+                </div>
+                <div id="bgm-keybinds"></div>
+            </section>
+
+            <!-- SFX SECTION -->
+            <section class="panel-section">
+                <div class="section-title">
+                    <span class="material-icons-round">graphic_eq</span> SFX
+                    <span class="badge" id="sfx-count">0</span>
+                </div>
+                <label class="file-drop" id="sfx-drop">
+                    <input type="file" id="sfx-input" accept="audio/*" multiple hidden>
+                    <span class="material-icons-round">add_circle</span>
+                    <span>Kéo thả hoặc chọn SFX</span>
+                </label>
+                <ul id="sfx-list" class="media-list"></ul>
+                <div class="keybind-row">
+                    <span>Âm lượng SFX</span>
+                    <input type="range" id="sfx-volume" min="0" max="1" step="0.05" value="0.8" class="volume-slider">
+                </div>
+                <div id="sfx-keybinds"></div>
+            </section>
+
+            <!-- VFX SECTION -->
+            <section class="panel-section">
+                <div class="section-title">
+                    <span class="material-icons-round">image</span> VFX (Ảnh)
+                    <span class="badge" id="vfx-count">0</span>
+                </div>
+                <label class="file-drop" id="vfx-drop">
+                    <input type="file" id="vfx-input" accept="image/*" multiple hidden>
+                    <span class="material-icons-round">add_photo_alternate</span>
+                    <span>Kéo thả hoặc chọn Ảnh</span>
+                </label>
+                <ul id="vfx-list" class="media-list"></ul>
+                <div class="keybind-row">
+                    <span>Thời gian hiển thị</span>
+                    <div class="control-row" style="flex:1; justify-content: flex-end;">
+                        <input type="number" id="vfx-duration" min="0.5" step="0.5" value="2" class="num-input" style="width: 60px;">
+                        <span class="unit">s</span>
+                    </div>
+                </div>
+                <div id="vfx-keybinds"></div>
+            </section>
+
+            <!-- SETTINGS -->
+            <section class="panel-section">
+                <div class="section-title">
+                    <span class="material-icons-round">settings</span> Cài đặt
+                </div>
+                <div class="keybind-row">
+                    <span>Ẩn/Hiện sidebar</span>
+                    <button class="keybind-btn" data-action="toggleSidebar">
+                        <span class="key-label">Tab</span>
+                    </button>
+                </div>
+                <div class="keybind-row">
+                    <span>Fullscreen</span>
+                    <button class="keybind-btn" data-action="fullscreen">
+                        <span class="key-label">F</span>
+                    </button>
+                </div>
+                <div class="keybind-row">
+                    <span>Tạm dừng/Phát video</span>
+                    <button class="keybind-btn" data-action="playPause">
+                        <span class="key-label">Space</span>
+                    </button>
+                </div>
+                <button id="reset-keybinds" class="action-btn">
+                    <span class="material-icons-round">restart_alt</span> Reset Keybinds
+                </button>
+            </section>
+        </div>
+    </aside>
+
+    <!-- Keybind Recording Modal -->
+    <div id="keybind-modal" class="modal hidden">
+        <div class="modal-content">
+            <span class="material-icons-round" style="font-size:48px;color:var(--accent);">keyboard</span>
+            <h3>Nhấn phím mới</h3>
+            <p id="keybind-modal-action"></p>
+            <div id="keybind-modal-key">...</div>
+            <button id="keybind-cancel" class="action-btn">Hủy</button>
+        </div>
+    </div>
+
+    <audio id="bgm-audio" loop></audio>
+
+    <!-- Audio Editor Modal -->
+    <div id="audio-editor-modal" class="modal hidden">
+        <div class="modal-content audio-editor-content">
+            <div class="editor-header">
+                <span class="material-icons-round" style="font-size:32px;color:var(--accent);">content_cut</span>
+                <h3>Audio Editor</h3>
+                <span id="editor-filename" class="editor-filename"></span>
+            </div>
+
+            <!-- Waveform -->
+            <div class="waveform-container">
+                <canvas id="waveform-canvas"></canvas>
+                <div id="trim-overlay">
+                    <div id="trim-left-handle" class="trim-handle"></div>
+                    <div id="trim-right-handle" class="trim-handle"></div>
+                </div>
+                <div id="playhead"></div>
+            </div>
+
+            <!-- Transport -->
+            <div class="editor-transport">
+                <button id="editor-play" class="editor-btn" title="Play/Pause">
+                    <span class="material-icons-round">play_arrow</span>
+                </button>
+                <button id="editor-stop" class="editor-btn" title="Stop">
+                    <span class="material-icons-round">stop</span>
+                </button>
+                <span id="editor-time" class="editor-time">0:00 / 0:00</span>
+            </div>
+
+            <!-- Trim Controls -->
+            <div class="editor-controls">
+                <div class="control-group">
+                    <label><span class="material-icons-round">content_cut</span> Cắt đoạn</label>
+                    <div class="control-row">
+                        <div class="control-field">
+                            <span>Bắt đầu</span>
+                            <input type="number" id="trim-start" min="0" step="0.1" value="0" class="num-input">
+                            <span class="unit">s</span>
+                        </div>
+                        <div class="control-field">
+                            <span>Kết thúc</span>
+                            <input type="number" id="trim-end" min="0" step="0.1" value="0" class="num-input">
+                            <span class="unit">s</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="control-group">
+                    <label><span class="material-icons-round">trending_up</span> Fade In</label>
+                    <div class="control-row">
+                        <input type="range" id="fade-in" min="0" max="10" step="0.1" value="0" class="volume-slider wide">
+                        <span id="fade-in-val" class="val-label">0s</span>
+                    </div>
+                </div>
+                <div class="control-group">
+                    <label><span class="material-icons-round">trending_down</span> Fade Out</label>
+                    <div class="control-row">
+                        <input type="range" id="fade-out" min="0" max="10" step="0.1" value="0" class="volume-slider wide">
+                        <span id="fade-out-val" class="val-label">0s</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="editor-actions">
+                <button id="editor-save" class="action-btn accent-btn">
+                    <span class="material-icons-round">save</span> Lưu & Thay thế
+                </button>
+                <button id="editor-cancel" class="action-btn">
+                    <span class="material-icons-round">close</span> Hủy
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
