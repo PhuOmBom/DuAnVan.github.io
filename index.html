@@ -1,18 +1,22 @@
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Video Presenter Pro</title>
     <meta name="description" content="Ứng dụng thuyết trình video chuyên nghiệp với keybind tùy chỉnh">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
     <!-- Main Video Area -->
     <div id="video-stage">
         <video id="main-video" autoplay></video>
+        <img id="main-image" style="display:none;">
         <div id="video-placeholder">
             <h2>Video Presenter Pro</h2>
             <p>Thêm video ở panel bên phải để bắt đầu</p>
@@ -40,7 +44,7 @@
                     <span class="badge" id="video-count">0</span>
                 </div>
                 <label class="file-drop" id="video-drop">
-                    <input type="file" id="video-input" accept="video/*" multiple hidden>
+                    <input type="file" id="video-input" accept="video/*, image/*" multiple hidden>
                     <span class="material-icons-round">upload_file</span>
                     <span>Kéo thả hoặc chọn video</span>
                 </label>
@@ -57,10 +61,7 @@
                         <span class="key-label">→</span>
                     </button>
                 </div>
-                <div class="keybind-row">
-                    <span>Âm lượng video</span>
-                    <input type="range" id="video-volume" min="0" max="1" step="0.05" value="1" class="volume-slider">
-                </div>
+
             </section>
 
             <!-- BGM SECTION -->
@@ -116,7 +117,8 @@
                 <div class="keybind-row">
                     <span>Thời gian hiển thị</span>
                     <div class="control-row" style="flex:1; justify-content: flex-end;">
-                        <input type="number" id="vfx-duration" min="0.5" step="0.5" value="2" class="num-input" style="width: 60px;">
+                        <input type="number" id="vfx-duration" min="0.5" step="0.5" value="2" class="num-input"
+                            style="width: 60px;">
                         <span class="unit">s</span>
                     </div>
                 </div>
@@ -216,14 +218,16 @@
                 <div class="control-group">
                     <label><span class="material-icons-round">trending_up</span> Fade In</label>
                     <div class="control-row">
-                        <input type="range" id="fade-in" min="0" max="10" step="0.1" value="0" class="volume-slider wide">
+                        <input type="range" id="fade-in" min="0" max="10" step="0.1" value="0"
+                            class="volume-slider wide">
                         <span id="fade-in-val" class="val-label">0s</span>
                     </div>
                 </div>
                 <div class="control-group">
                     <label><span class="material-icons-round">trending_down</span> Fade Out</label>
                     <div class="control-row">
-                        <input type="range" id="fade-out" min="0" max="10" step="0.1" value="0" class="volume-slider wide">
+                        <input type="range" id="fade-out" min="0" max="10" step="0.1" value="0"
+                            class="volume-slider wide">
                         <span id="fade-out-val" class="val-label">0s</span>
                     </div>
                 </div>
@@ -241,6 +245,93 @@
         </div>
     </div>
 
+    <!-- Video Editor Modal -->
+    <div id="video-editor-modal" class="modal hidden">
+        <div class="modal-content audio-editor-content" style="width: 580px;">
+            <div class="editor-header">
+                <span class="material-icons-round" style="font-size:32px;color:var(--accent);">videocam</span>
+                <h3>Video Editor</h3>
+                <span id="video-editor-filename" class="editor-filename"></span>
+            </div>
+
+            <!-- Video Preview (hidden for images) -->
+            <div id="video-trim-section">
+                <div class="video-preview-container">
+                    <video id="video-preview" muted></video>
+                    <div class="video-progress-bar" id="video-progress-bar">
+                        <div class="video-progress-fill" id="video-progress-fill"></div>
+                        <div class="trim-marker trim-marker-start" id="trim-marker-start"></div>
+                        <div class="trim-marker trim-marker-end" id="trim-marker-end"></div>
+                        <div class="trim-region" id="trim-region"></div>
+                    </div>
+                </div>
+
+                <!-- Preview Transport -->
+                <div class="editor-transport">
+                    <button id="preview-play" class="editor-btn" title="Play/Pause">
+                        <span class="material-icons-round">play_arrow</span>
+                    </button>
+                    <button id="preview-stop" class="editor-btn" title="Stop">
+                        <span class="material-icons-round">stop</span>
+                    </button>
+                    <span id="preview-time" class="editor-time">0:00 / 0:00</span>
+                </div>
+
+                <!-- Trim Controls -->
+                <div class="control-group">
+                    <label><span class="material-icons-round">content_cut</span> Cắt đoạn video</label>
+                    <div class="control-row">
+                        <div class="control-field">
+                            <span>Bắt đầu</span>
+                            <input type="number" id="video-trim-start" min="0" step="0.1" value="0" class="num-input">
+                            <span class="unit">s</span>
+                        </div>
+                        <div class="control-field">
+                            <span>Kết thúc</span>
+                            <input type="number" id="video-trim-end" min="0" step="0.1" value="0" class="num-input">
+                            <span class="unit">s</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="editor-controls">
+                <div class="control-group">
+                    <label><span class="material-icons-round">animation</span> Thời lượng Fade In</label>
+                    <div class="control-row">
+                        <input type="number" id="video-fade-in" min="0" step="0.5" value="5" class="num-input">
+                        <span class="unit">s</span>
+                    </div>
+                </div>
+                <div class="control-group">
+                    <label><span class="material-icons-round">animation</span> Thời lượng Fade Out</label>
+                    <div class="control-row">
+                        <input type="number" id="video-fade-out" min="0" step="0.5" value="2" class="num-input">
+                        <span class="unit">s</span>
+                    </div>
+                </div>
+                <div class="control-group" id="video-volume-group">
+                    <label><span class="material-icons-round">volume_up</span> Âm lượng Audio</label>
+                    <div class="control-row">
+                        <input type="range" id="video-item-volume" min="0" max="1" step="0.05" value="1" class="volume-slider wide">
+                        <span id="video-item-volume-val" class="val-label" style="min-width: 45px;">100%</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="editor-actions" style="margin-top: 8px;">
+                <button id="video-editor-save" class="action-btn accent-btn">
+                    <span class="material-icons-round">save</span> Lưu Cài Đặt
+                </button>
+                <button id="video-editor-cancel" class="action-btn">
+                    <span class="material-icons-round">close</span> Hủy
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script src="app.js"></script>
 </body>
+
 </html>
