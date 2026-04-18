@@ -179,27 +179,40 @@ const editor = {
 async function init() {
     loadKeybinds();
 
-    // Load from IndexedDB
+    // Load Data
     try {
-        await initDB();
-        const storedMedia = await loadMediaFromDB();
-        storedMedia.forEach(item => {
-            const url = URL.createObjectURL(item.data);
-            const entry = { id: item.id, name: item.name, url, file: item.data };
-            if (item.type === 'video') {
-                entry.fadeIn = 0.5;
-                entry.fadeOut = 0.5;
-                entry.volume = 1;
-                entry.trimStart = 0;
-                entry.trimEnd = 0;
-                entry.isImage = item.data.type ? item.data.type.startsWith('image/') : /\.(png|jpg|jpeg|gif|webp|bmp|svg)$/i.test(item.name);
-                state.videos.push(entry);
+        if (window.PROJECT_DATA) {
+            // Load from data.js
+            state.videos = window.PROJECT_DATA.videos || [];
+            state.bgm = window.PROJECT_DATA.bgm || [];
+            state.sfx = window.PROJECT_DATA.sfx || [];
+            state.vfx = window.PROJECT_DATA.vfx || [];
+            if (window.PROJECT_DATA.keybinds) {
+                state.keybinds = window.PROJECT_DATA.keybinds;
             }
-            else if (item.type === 'bgm') state.bgm.push(entry);
-            else if (item.type === 'sfx') state.sfx.push(entry);
-            else if (item.type === 'vfx') state.vfx.push(entry);
-        });
-        applyVideoSettings();
+            applyVideoSettings();
+        } else {
+            // Load from IndexedDB
+            await initDB();
+            const storedMedia = await loadMediaFromDB();
+            storedMedia.forEach(item => {
+                const url = URL.createObjectURL(item.data);
+                const entry = { id: item.id, name: item.name, url, file: item.data };
+                if (item.type === 'video') {
+                    entry.fadeIn = 0.5;
+                    entry.fadeOut = 0.5;
+                    entry.volume = 1;
+                    entry.trimStart = 0;
+                    entry.trimEnd = 0;
+                    entry.isImage = item.data.type ? item.data.type.startsWith('image/') : /\.(png|jpg|jpeg|gif|webp|bmp|svg)$/i.test(item.name);
+                    state.videos.push(entry);
+                }
+                else if (item.type === 'bgm') state.bgm.push(entry);
+                else if (item.type === 'sfx') state.sfx.push(entry);
+                else if (item.type === 'vfx') state.vfx.push(entry);
+            });
+            applyVideoSettings();
+        }
 
         // Ensure default keybinds for loaded media
         state.bgm.forEach((_, i) => {
@@ -425,6 +438,7 @@ const previewPlay = $('#preview-play');
 const previewStop = $('#preview-stop');
 const previewTime = $('#preview-time');
 const videoTrimSection = $('#video-trim-section');
+const videoNameInp = $('#video-name-input');
 let previewAnimFrame = null;
 
 function formatTime(s) {
@@ -439,6 +453,7 @@ function openVideoEditor(index) {
     if (!item) return;
     videoEditorIndex = index;
     videoEditorFilename.textContent = item.name;
+    videoNameInp.value = item.name;
     videoFadeInInp.value = item.fadeIn || 0.5;
     videoFadeOutInp.value = item.fadeOut || 0.5;
 
@@ -587,9 +602,19 @@ videoTrimEndInp.addEventListener('change', () => {
     updateTrimMarkers(videoPreview.duration, startVal, val);
 });
 
-function saveVideoEditor() {
+async function saveVideoEditor() {
     const item = state.videos[videoEditorIndex];
     if (!item) return;
+
+    const newName = videoNameInp.value.trim();
+    if (newName && newName !== item.name) {
+        item.name = newName;
+        if (typeof saveMediaToDB === 'function') {
+            await saveMediaToDB('video', item.id, item.file, newName);
+        }
+        renderAll();
+    }
+
     item.fadeIn = parseFloat(videoFadeInInp.value) || 0.5;
     item.fadeOut = parseFloat(videoFadeOutInp.value) || 0.5;
     if (!item.isImage) {
@@ -1335,5 +1360,65 @@ function bindEvents() {
     });
 }
 
-// ===== START =====
 init();
+
+// ===== LOCAL EXPORT LOGIC =====
+const exportLocalBtn = document.getElementById('export-local-project');
+if (window.location.protocol !== 'file:') {
+    exportLocalBtn.style.display = 'flex';
+    exportLocalBtn.addEventListener('click', async () => {
+        exportLocalBtn.innerHTML = '<span class="material-icons-round">sync</span> Đang lưu...';
+        exportLocalBtn.disabled = true;
+        
+        try {
+            // Test if server is reachable
+            await fetch('/');
+            
+            // 1. Upload blobs
+            const lists = ['videos', 'bgm', 'sfx', 'vfx'];
+            for (let listName of lists) {
+                for (let item of state[listName]) {
+                    if (item.file && item.url.startsWith('blob:')) {
+                        const safeName = item.name.replace(/[^a-zA-Z0-9.\-_]/g, '_');
+                        const res = await fetch('/upload?name=' + encodeURIComponent(item.id + '_' + safeName), {
+                            method: 'POST',
+                            body: item.file
+                        });
+                        if (res.ok) {
+                            const data = await res.json();
+                            item.url = data.url;
+                            item.file = null; // Don't serialize Blob
+                        }
+                    }
+                }
+            }
+            
+            // 2. Save state
+            const configToSave = {
+                videos: state.videos.map(v => ({...v, file: null})),
+                bgm: state.bgm.map(v => ({...v, file: null})),
+                sfx: state.sfx.map(v => ({...v, file: null})),
+                vfx: state.vfx.map(v => ({...v, file: null})),
+                keybinds: state.keybinds
+            };
+            
+            const saveRes = await fetch('/save', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(configToSave)
+            });
+            
+            if (saveRes.ok) {
+                alert('🎉 Đã lưu toàn bộ dự án vào thư mục gốc! Bạn có thể nén cả thư mục này và gửi cho người khác.');
+            } else {
+                throw new Error('Lỗi khi lưu config');
+            }
+        } catch (e) {
+            console.error(e);
+            alert('Có lỗi xảy ra khi lưu! Bạn đã chạy ứng dụng bằng file server.js chưa?');
+        }
+        
+        exportLocalBtn.innerHTML = '<span class="material-icons-round">save_alt</span> Lưu Dự Án Vào Máy';
+        exportLocalBtn.disabled = false;
+    });
+}

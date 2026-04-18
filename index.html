@@ -16,7 +16,7 @@
     <!-- Main Video Area -->
     <div id="video-stage">
         <video id="main-video" autoplay></video>
-        <img id="main-image" style="display:none;">
+        <img id="main-image">
         <div id="video-placeholder">
             <h2>Video Presenter Pro</h2>
             <p>Thêm video ở panel bên phải để bắt đầu</p>
@@ -150,6 +150,9 @@
                 </div>
                 <button id="reset-keybinds" class="action-btn">
                     <span class="material-icons-round">restart_alt</span> Reset Keybinds
+                </button>
+                <button id="export-local-project" class="action-btn accent-btn" style="margin-top: 12px; display: none;">
+                    <span class="material-icons-round">save_alt</span> Lưu Dự Án Vào Máy
                 </button>
             </section>
         </div>
@@ -297,6 +300,12 @@
 
             <div class="editor-controls">
                 <div class="control-group">
+                    <label><span class="material-icons-round">edit</span> Tên Media</label>
+                    <div class="control-row">
+                        <input type="text" id="video-name-input" class="text-input wide" style="width: 100%; padding: 8px; background: var(--bg-input); border: 1px solid var(--border); color: var(--text); border-radius: 4px; font-family: inherit;">
+                    </div>
+                </div>
+                <div class="control-group">
                     <label><span class="material-icons-round">animation</span> Thời lượng Fade In</label>
                     <div class="control-row">
                         <input type="number" id="video-fade-in" min="0" step="0.5" value="5" class="num-input">
@@ -331,6 +340,7 @@
         </div>
     </div>
 
+    <script src="data.js"></script>
     <script src="app.js"></script>
 </body>
 
